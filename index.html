@@ -841,7 +841,7 @@ $('#cpR').onclick=async()=>{const h=['Mes','Ingresaron','Compras US$','Vendidos'
  try{await navigator.clipboard.writeText(t);$('#cpR').textContent='¡Copiado!'}catch(e){$('#cpR').textContent='No se pudo copiar'}setTimeout(()=>$('#cpR').textContent='Copiar para Sheets',2000)};
 
 /* ---------- conexión (Supabase) ---------- */
-const CFG_URL='';   // ← URL del proyecto de Supabase (opcional: si queda vacío, se pide en pantalla)
+const CFG_URL='https://lsntotovjxbrofuyuaih.supabase.co';   // ← URL del proyecto de Supabase (opcional: si queda vacío, se pide en pantalla)
 const CFG_KEY='';   // ← clave pública (anon / publishable) de Supabase
 const limpiaUrl=u=>{u=String(u||'').trim();try{return u?new URL(u).origin:''}catch(e){return u}};
 const cfg=()=>({url:limpiaUrl(CFG_URL||ls_get('sb_url')),key:(CFG_KEY||ls_get('sb_key')).trim()});
