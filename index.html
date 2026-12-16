@@ -617,7 +617,7 @@ const need=()=>{if(!db){status('Sin conexión con la base: no se puede guardar.'
 let eqId=null;
 function abrirEq(id){if(!need())return;eqId=id;const f=$('#fEq');f.reset();$('#eEq').textContent='';const e=id?S.eq.get(id):null;
  $('#hEq').textContent=id?'Editar equipo':'Ingreso de equipo';$('#eqVenta').hidden=!(e&&e.estado==='VENDIDO');
- if(e){const ms=$('#fEq').marca;if(e.marca&&![...ms.options].some(o=>o.value===e.marca))ms.add(new Option(e.marca));const gs=$('#fEq').gb;if(e.gb&&![...gs.options].some(o=>o.value===e.gb))gs.add(new Option(e.gb));const bs=$('#fEq').bateria;if(e.bateria&&![...bs.options].some(o=>o.value===e.bateria))bs.add(new Option(e.bateria));for(const k of ['fecha_ingreso','marca','modelo','gb','color','bateria','imei','proveedor','estado','observaciones','fecha_venta','cliente'])f[k].value=e[k]??'';f.costo.value=e.costo??'';f.precio_venta.value=e.precio_venta||'';f.gar.value=String(e.garantia_dias??(esNuevo(e)?365:30))}else{f.fecha_ingreso.value=hoy();f.marca.value='IPHONE'}
+ if(e){const ms=$('#fEq').marca;if(e.marca&&![...ms.options].some(o=>o.value===e.marca))ms.add(new Option(e.marca));const gs=$('#fEq').gb;if(e.gb&&![...gs.options].some(o=>o.value===e.gb))gs.add(new Option(e.gb));const bs=$('#fEq').bateria;if(e.bateria&&![...bs.options].some(o=>o.value===e.bateria))bs.add(new Option(e.bateria));for(const k of ['fecha_ingreso','marca','modelo','gb','color','bateria','imei','proveedor','estado','observaciones','fecha_venta','cliente'])f[k].value=e[k]??'';f.costo.value=e.costo??'';f.precio_venta.value=e.precio_venta||'';f.gar.value=String(e.garantia_dias??(esNuevo(e)?365:90))}else{f.fecha_ingreso.value=hoy();f.marca.value='IPHONE'}
 const ip=f.marca.value==='IPHONE',mv=(e?.modelo||'').toUpperCase();f.msel.value=!e?'':ip&&IPH.includes(mv)?mv:(ip?'OTRO':'');modUI();const cv=(e?.color||'').toUpperCase(),cl=COL[f.msel.value]||ALLC;if(cl)colUI(!cv?'':cl.includes(cv)?cv:'OTRO');
  $('#dEq').showModal()}
 function modUI(){const f=$('#fEq'),ip=f.marca.value==='IPHONE',otro=f.msel.value==='OTRO';f.msel.hidden=!ip;f.msel.required=ip;f.modelo.hidden=ip&&!otro;f.modelo.required=!ip||otro;colUI()}
@@ -647,7 +647,7 @@ const totVen=()=>{const p=num($('#fVen').precio.value),arr=lineas($('#vLn')),c=a
 function abrirVen(id){if(!need())return;venId=id;const e=S.eq.get(id),f=$('#fVen');f.reset();f.wsp.dataset.t='';$('#eVen').textContent='';$('#vVou').open=false;
  $('#vEq').innerHTML=`<b>${esc(eqTxt(e))}</b>${e.bateria?' · '+esc(e.bateria):''} · IMEI ${esc(e.imei||'—')}<br><span class="mut">Costo ${esc(usd(e.costo))} · ingresó ${esc(fd(e.fecha_ingreso))}</span>`;
  const c6=last6(e.imei);$('#vVouCod').textContent=c6.length===6?'Código del voucher: '+c6+' (últimos 6 del IMEI).':'Este equipo no tiene IMEI cargado: para dar voucher, cargá el IMEI primero.';
- f.fecha.value=hoy();f.gar.value=esNuevo(e)?'365':'30';$('#vLn').innerHTML='';
+ f.fecha.value=hoy();f.gar.value=esNuevo(e)?'365':'90';$('#vLn').innerHTML='';
  if(e.sena_fecha){f.cliente.value=e.sena_cliente||'';f.cliente.dispatchEvent(new Event('input'));f.precio.value=e.sena_precio||'';const sp=pgs().filter(p=>p.equipo_id===id&&p.sena);$('#vEq').insertAdjacentHTML('beforeend',`<div style="margin-top:8px;color:#4338ca;font-weight:700">Señado el ${esc(fd(e.sena_fecha))}: ya pagó ${esc(usd(sp.reduce((a,p)=>a+(p.importe_usd||0),0)))}</div>${sp.map(p=>`<div class="mut">${pagoTxt(p)}</div>`).join('')}`)}
  totVen();$('#dVen').showModal()}
 const senaPrev=()=>pgs().filter(p=>p.equipo_id===venId&&p.sena).reduce((a,p)=>a+(p.importe_usd||0),0);
