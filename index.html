@@ -525,7 +525,7 @@ function rVentas(){const m=$('#mV').value;const P=pgs();
  $('#cV').innerHTML=`<span><b>${l.length}</b> equipos</span><span>Facturado <b>${usd(fac)}</b></span><span>Costo <b>${usd(cos)}</b></span><span>Ganancia bruta <b>${usd(fac-cos)}</b></span>`;
  if(!l.length){$('#tV').innerHTML='<div class="empty">No hay ventas en este período. Se registran desde Stock con el botón “Vender”.</div>';return}
  $('#tV').innerHTML=`<table class="stack"><thead><tr><th>Fecha</th><th>Equipo</th><th>Cliente</th><th class="n">Precio</th><th class="n">Ganancia</th><th>Cómo pagó</th><th></th></tr></thead><tbody>${l.slice(0,S.lim).map(e=>{const ps=cobradoDe(P,e.id),vd=ps.filter(p=>p.metodo==='Voucher').reduce((a,p)=>a+(p.importe_usd||0),0),g=(e.precio_venta||0)-(e.costo||0)-vd;
- return `<tr><td>${fd(e.fecha_venta)}</td><td><b>${esc(eqTxt(e))}</b><div class="mut">${esc(e.imei)}</div><div style="margin-top:4px">${garTxt(e)}</div>${e.reclamo?`<div class="mut" style="color:var(--red)">Reclamo: ${esc(e.reclamo)}</div>`:''}</td><td>${esc(e.cliente||'MOSTRADOR')}</td><td class="n">${usd(e.precio_venta)}</td><td class="n ${g<0?'neg':''}">${usd(g)}</td><td>${ps.length?ps.map(p=>`<div>${pagoTxt(p)}</div>`).join(''):'<span class="mut">Sin pagos</span>'}</td><td><div class="act"><button data-edit="${esc(e.id)}">Editar</button><button class="g" data-gpdf="${esc(e.id)}">Garantía PDF</button><button data-gv="${esc(e.id)}">Dar voucher</button><button data-fga="${esc(e.id)}">Reclamo</button><button data-undo="${esc(e.id)}">Anular</button></div></td></tr>`}).join('')}</tbody></table>${l.length>S.lim?`<button class="more" data-more>Mostrar más</button>`:''}`}
+ return `<tr><td>${fd(e.fecha_venta)}</td><td><b>${esc(eqTxt(e))}</b><div class="mut">${esc(e.imei)}</div><div style="margin-top:4px">${garTxt(e)}</div>${e.garantia_enviada?`<div class="mut">✓ Garantía enviada el ${fd(e.garantia_enviada)}</div>`:''}${e.reclamo?`<div class="mut" style="color:var(--red)">Reclamo: ${esc(e.reclamo)}</div>`:''}</td><td>${esc(e.cliente||'MOSTRADOR')}</td><td class="n">${usd(e.precio_venta)}</td><td class="n ${g<0?'neg':''}">${usd(g)}</td><td>${ps.length?ps.map(p=>`<div>${pagoTxt(p)}</div>`).join(''):'<span class="mut">Sin pagos</span>'}</td><td><div class="act"><button data-edit="${esc(e.id)}">Editar</button><button class="g" data-gpdf="${esc(e.id)}">${e.garantia_enviada?'Reenviar garantía':'Enviar garantía'}</button><button data-gv="${esc(e.id)}">Dar voucher</button><button data-fga="${esc(e.id)}">Reclamo</button><button data-undo="${esc(e.id)}">Anular</button></div></td></tr>`}).join('')}</tbody></table>${l.length>S.lim?`<button class="more" data-more>Mostrar más</button>`:''}`}
 
 function rCobros(){const m=$('#mC').value;
  const l=pgs().filter(p=>!m||(p.fecha||'').startsWith(m)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
@@ -795,13 +795,18 @@ async function garantiaPdf(id){await cargarPdf();const e=S.eq.get(id),cd=S.cl.ge
  return{blob:d.output('blob'),nombre:'Garantia '+[e.modelo,last6(e.imei)].filter(Boolean).join(' ').replace(/[^\w ]/g,'')+'.pdf',e,cd}}
 let okId=null;
 async function enviarGar(id,btn){const o=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Armando PDF…'}
+ const e0=S.eq.get(id)||{},cd0=S.cl.get(e0.cliente_id)||{},puedeLink=typeof window.__subirPdf==='function'&&waNum(cd0.whatsapp);
+ let win=null;if(puedeLink){try{win=window.open('','_blank');if(win)win.document.write('<p style="font:16px sans-serif;padding:20px">Preparando la garantía…</p>')}catch(er){win=null}}
  try{const {blob,nombre,e,cd}=await garantiaPdf(id);const pn=(e.cliente||'').split(' ')[0].toLowerCase().replace(/^./,x=>x.toUpperCase());
   const msg=`¡Hola${pn&&pn!=='Mostrador'?' '+pn:''}! Gracias por tu compra en Karen Bariloche 🙌 Te enviamos la garantía de tu ${eqTxt(e)}${e.imei?' (IMEI '+e.imei+')':''}. Es válida hasta el ${fd(e.garantia_vence)}. Guardá este PDF por cualquier consulta.`;
+  if(puedeLink){if(btn)btn.textContent='Subiendo…';const url=await window.__subirPdf(blob,id);const wl=waLink(cd.whatsapp,msg.replace('Guardá este PDF','Podés descargarla acá: '+url+' . Guardala'));
+   if(id&&S.eq.has(id))retry(()=>db.doc('equipos/'+id).update({garantia_pdf:url,garantia_enviada:hoy()})).catch(()=>{});
+   if(win){win.location.href=wl}else{location.href=wl}status('Se abrió el chat de '+(e.cliente||'')+' con la garantía: tocá Enviar en WhatsApp.');$('#dOk').open&&$('#dOk').close();return}
   const file=new File([blob],nombre,{type:'application/pdf'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:msg});return}catch(er){if(er&&er.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
   const wl=waLink(cd.whatsapp,msg);if(wl){const w=document.createElement('a');w.href=wl;w.target='_blank';w.rel='noopener';document.body.append(w);w.click();w.remove();status('PDF descargado: adjuntalo en el chat de WhatsApp que se abrió.')}else status('PDF descargado. El cliente no tiene WhatsApp cargado: mandáselo a mano.')}
- catch(er){status(er.message||'No se pudo armar el PDF.')}finally{if(btn){btn.disabled=false;btn.textContent=o}}}
+ catch(er){try{win&&win.close()}catch(x){}status(er.message||'No se pudo armar el PDF.');if($('#dOk').open)$('#eOk').textContent=er.message||'No se pudo armar el PDF.'}finally{if(btn){btn.disabled=false;btn.textContent=o}}}
 $('#okGar').onclick=()=>{enviarGar(okId,$('#okGar'))};
 
 /* ---------- carga múltiple ---------- */
@@ -921,7 +926,9 @@ function verLogin(msg){$('#login').hidden=false;const c=cfg();$('#lCfg').hidden=
 async function iniciar(){const c=cfg();if(!c.url||!c.key||!window.supabase){verLogin(window.supabase?'':'No se pudo cargar. Revisá tu conexión a internet y recargá.');return}
  try{sbc=window.supabase.createClient(c.url,c.key)}catch(e){verLogin('Los datos de configuración no son válidos.');return}
  const {data}=await sbc.auth.getSession();if(!data||!data.session){verLogin();return}
- $('#login').hidden=true;$('#quien').textContent=data.session.user.email||'';db=makeDb(sbc);arrancar()}
+ $('#login').hidden=true;$('#quien').textContent=data.session.user.email||'';db=makeDb(sbc);arrancar();
+ window.__subirPdf=async(blob,id)=>{const path='garantia-'+String(id||'x').slice(0,8)+'-'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2))+'.pdf';
+  const {error}=await sbc.storage.from('garantias').upload(path,blob,{contentType:'application/pdf',upsert:false});if(error)throw new Error('No se pudo subir la garantía ('+error.message+'). ¿Corriste el último supabase.sql?');return sbc.storage.from('garantias').getPublicUrl(path).data.publicUrl}}
 $('#fLogin').onsubmit=async ev=>{ev.preventDefault();const b=ev.target.querySelector('button[type=submit]');$('#lErr').textContent='';
  if(!$('#lCfg').hidden){const u=$('#lUrl').value.trim(),k=$('#lKey').value.trim();if(!/^https:\/\//.test(u)||!k){$('#lErr').textContent='Pegá la URL (empieza con https://) y la clave de Supabase.';return}ls_set('sb_url',u);ls_set('sb_key',k)}
  const c=cfg();b.disabled=true;try{sbc=window.supabase.createClient(c.url,c.key);const {error}=await sbc.auth.signInWithPassword({email:$('#lMail').value.trim().toLowerCase(),password:$('#lPass').value});
