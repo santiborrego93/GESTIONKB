@@ -771,7 +771,7 @@ $('#fSen').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,arr=lineas(
   $('#dSen').close()}catch(er){$('#eSen').textContent=msgErr(er)}btn.disabled=false};
 
 /* ---------- garantía en PDF ---------- */
-const LOCAL={nombre:'KAREN BARILOCHE',dir:'Francisco Pascacio 370 · San Carlos de Bariloche',cel:'2944808071'};
+const LOCAL={nombre:'KAREN BARILOCHE',dir:'Francisco Pascacio 370 · Bariloche, Río Negro, Argentina',cel:'2944808071'};
 const COND=[['Qué cubre','Fallas internas de funcionamiento que no hayan sido provocadas por el uso: placa, batería que no carga o se apaga sola, Face ID o Touch ID, cámaras, micrófono, parlantes, señal y botones que dejen de funcionar sin una causa externa.'],
 ['Qué no cubre','Golpes, caídas o presión sobre el equipo; contacto con líquidos o humedad; pantalla, vidrios o cámaras rotos o rayados; equipos abiertos, reparados o modificados por terceros; daños por cargadores o accesorios no originales; y el desgaste normal por el uso.'],
 ['Cómo usarla','Acercate al local con el equipo y este certificado (o tu número de IMEI). Lo revisamos y, si la falla está cubierta, lo reparamos o lo cambiamos por otro equivalente, sin costo para vos.']];
@@ -779,19 +779,19 @@ let jsPdfP=null;
 const cargarPdf=()=>jsPdfP||(jsPdfP=new Promise((ok,no)=>{if(window.jspdf)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@3.0.4/dist/jspdf.umd.min.js';s.onload=()=>ok();s.onerror=()=>{jsPdfP=null;no(new Error('No se pudo cargar el generador de PDF. Revisá la conexión.'))};document.head.append(s)}));
 async function garantiaPdf(id){await cargarPdf();const e=S.eq.get(id),cd=S.cl.get(e.cliente_id)||{},{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=16;
  const nav=[11,37,64],cel=[117,170,219];const cod='KB-'+(e.fecha_venta||'').replace(/-/g,'')+'-'+(last6(e.imei)||id.slice(0,6)).toUpperCase();
- d.setFillColor(...cel);d.rect(0,0,W,40,'F');d.setFillColor(...nav);d.roundedRect(M,9,22,22,4,4,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(15);d.text('KB',M+11,23.5,{align:'center'});
- d.setTextColor(...nav);d.setFontSize(20);d.text(LOCAL.nombre,M+28,19);d.setFont('helvetica','normal');d.setFontSize(11);d.text('Certificado de garantía',M+28,27);
+ d.setFillColor(...cel);d.rect(0,0,W,42,'F');d.setFillColor(...nav);d.roundedRect(M,9,22,22,4,4,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(15);d.text('KB',M+11,23.5,{align:'center'});
+ d.setTextColor(...nav);d.setFontSize(20);d.text(LOCAL.nombre,M+28,19);d.setFont('helvetica','normal');d.setFontSize(11);d.text('Certificado de garantía',M+28,26);d.setFontSize(9);d.text(LOCAL.dir+' · WhatsApp '+LOCAL.cel,M+28,32);
  d.setFontSize(9.5);d.text('N° '+cod,W-M,18,{align:'right'});d.text('Fecha de compra: '+fd(e.fecha_venta),W-M,24,{align:'right'});
  let y=52;const caja=(tit,rows)=>{d.setFont('helvetica','bold');d.setFontSize(11);d.setTextColor(...nav);d.text(tit.toUpperCase(),M,y);d.setDrawColor(...cel);d.setLineWidth(.6);d.line(M,y+2,W-M,y+2);y+=8;d.setFontSize(10.5);
   rows.filter(r=>r[1]).forEach(([k,v,big])=>{d.setFont('helvetica','normal');d.setTextColor(90);d.text(k,M,y);d.setFont('helvetica','bold');d.setTextColor(big?20:30);if(big)d.setTextColor(31,95,153);d.text(String(v),M+42,y);y+=6.5});y+=5};
  caja('Cliente',[['Nombre',e.cliente||'Consumidor final'],[cd.doc_tipo||'DNI',cd.doc_num||''],['WhatsApp',cd.whatsapp||'']]);
- caja('Equipo',[['Equipo',[e.marca==='IPHONE'?'iPhone':e.marca,e.modelo].filter(Boolean).join(' ')],['Capacidad',e.gb?(/TB/.test(e.gb)?e.gb:e.gb+' GB'):''],['Color',e.color||''],['Batería',e.bateria||''],['IMEI',e.imei||'']]);
+ caja('Equipo',[['Equipo',[e.marca==='IPHONE'?'iPhone':e.marca,e.modelo].filter(Boolean).join(' ')],['Capacidad',e.gb?(/TB/.test(e.gb)?e.gb:e.gb+' GB'):''],['Color',e.color||''],['Batería',e.bateria||''],[e.imei&&String(e.imei).replace(/\D/g,'').length<14?'IMEI (últimos)':'IMEI',e.imei||'']]);
  caja('Garantía',[['Plazo',garLbl(e.garantia_dias)||'Sin garantía'],['Desde',fd(e.fecha_venta)],['Válida hasta',e.garantia_vence?fd(e.garantia_vence):'',true]]);
  d.setFillColor(242,247,252);const txt=COND.map(([t,b])=>[t,d.splitTextToSize(b,W-2*M-10)]);const hh=txt.reduce((a,[,l])=>a+7+l.length*5,6);d.roundedRect(M,y-4,W-2*M,hh,3,3,'F');y+=3;
  txt.forEach(([t,l])=>{d.setFont('helvetica','bold');d.setFontSize(10.5);d.setTextColor(...nav);d.text(t,M+5,y);y+=5.5;d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(50);d.text(l,M+5,y);y+=l.length*5+1.5});
  y+=10;d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(...nav);d.text('¡Gracias por confiar en nosotros!',W/2,y,{align:'center'});
  d.setDrawColor(160);d.setLineWidth(.3);d.line(W-M-60,262,W-M,262);d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(110);d.text('Firma y sello',W-M-30,267,{align:'center'});
- d.setFillColor(...cel);d.rect(0,280,W,17,'F');d.setTextColor(...nav);d.setFontSize(9.5);d.setFont('helvetica','bold');d.text(LOCAL.nombre+' · '+LOCAL.dir+' · WhatsApp '+LOCAL.cel,W/2,289.5,{align:'center'});
+ d.setFillColor(...cel);d.rect(0,280,W,17,'F');d.setTextColor(...nav);d.setFontSize(9.5);d.setFont('helvetica','bold');d.text(LOCAL.nombre+' · '+LOCAL.dir+' · WhatsApp '+LOCAL.cel,W/2,289.5,{align:'center'});d.setFont('helvetica','normal');d.setFontSize(8);
  return{blob:d.output('blob'),nombre:'Garantia '+[e.modelo,last6(e.imei)].filter(Boolean).join(' ').replace(/[^\w ]/g,'')+'.pdf',e,cd}}
 let okId=null;
 async function enviarGar(id,btn){const o=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Armando PDF…'}
