@@ -388,10 +388,10 @@ const usd=n=>(n<0?'-':'')+'US$ '+Math.abs(Math.round(n||0)).toLocaleString('es-A
 const ars=n=>'$ '+Math.round(n||0).toLocaleString('es-AR');
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const mesNom=ym=>MESES[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
-const METODOS=[['USD','USD'],['Pesos','ARS'],['Transferencia','ARS'],['Tarjeta','ARS'],['Entrega iPhone','USD'],['Voucher','USD']];
-const METCOL={'USD':['#2e9e5b','#fff'],'Pesos':['#e6b800','#1a1a1a'],'Transferencia':['#7b5cd6','#fff'],'Tarjeta':['#e8742c','#fff'],'Entrega iPhone':['#1f6fb8','#fff'],'Voucher':['#d6457a','#fff']};
+const METODOS=[['USD','USD'],['Pesos','ARS'],['Transferencia','ARS'],['Tranf USD','USD'],['Tarjeta','ARS'],['Entrega iPhone','USD'],['Voucher','USD']];
+const METCOL={'USD':['#2e9e5b','#fff'],'Pesos':['#e6b800','#1a1a1a'],'Transferencia':['#7b5cd6','#fff'],'Tranf USD':['#14532d','#fff'],'Tarjeta':['#e8742c','#fff'],'Entrega iPhone':['#1f6fb8','#fff'],'Voucher':['#d6457a','#fff']};
 const POSNETS=['PVS','Mercado Pago','+Pagos'];
-const COLS=['USD','Pesos','Transferencia','Tarjeta PVS','Tarjeta Mercado Pago','Tarjeta +Pagos','Entrega iPhone'];
+const COLS=['USD','Pesos','Transferencia','Tranf USD','Tarjeta PVS','Tarjeta Mercado Pago','Tarjeta +Pagos','Entrega iPhone'];
 const monDe=m=>(METODOS.find(x=>x[0]===m)||[0,'USD'])[1];
 const claveM=p=>p.metodo==='Tarjeta'?'Tarjeta '+(p.posnet||'sin posnet'):p.metodo;
 const ESTADOS=['EN STOCK','RESERVADO','SERVICE','VENDIDO','FALLADO','DEVUELTO','BAJA'];
