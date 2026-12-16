@@ -800,7 +800,8 @@ async function enviarGar(id,btn,num){const o=btn?btn.textContent:'';if(btn){btn.
  let win=null;if(puedeLink){try{win=window.open('','_blank');if(win)win.document.write('<p style="font:16px sans-serif;padding:20px">Preparando la garantía…</p>')}catch(er){win=null}}
  try{const {blob,nombre,e,cd}=await garantiaPdf(id);const pn=(e.cliente||'').split(' ')[0].toLowerCase().replace(/^./,x=>x.toUpperCase());
   const msg=`¡Hola${pn&&pn!=='Mostrador'?' '+pn:''}! Gracias por tu compra en Karen Bariloche 🙌 Te enviamos la garantía de tu ${eqTxt(e)}${e.imei?' (IMEI '+e.imei+')':''}. Es válida hasta el ${fd(e.garantia_vence)}. Guardá este PDF por cualquier consulta.`;
-  if(puedeLink){if(btn)btn.textContent='Subiendo…';const url=await window.__subirPdf(blob,id);const wl=waLink(nro,msg.replace('Guardá este PDF','Podés descargarla acá: '+url+' . Guardala'));
+  if(puedeLink){if(btn)btn.textContent='Subiendo…';const url=await window.__subirPdf(blob,{cliente:e.cliente,imei:e.imei,id});
+   const wl=waLink(nro,`¡Hola${pn&&pn!=='Mostrador'?' '+pn:''}! Gracias por tu compra en Karen Bariloche 🙌\n\nTe enviamos la garantía oficial de tu ${eqTxt(e)}, válida hasta el ${fd(e.garantia_vence)}. La podés ver y descargar acá 👇\n${url}\n\nGuardala por cualquier consulta.`);
    if(id&&S.eq.has(id))retry(()=>db.doc('equipos/'+id).update({garantia_pdf:url,garantia_enviada:hoy()})).catch(()=>{});
    if(win){win.location.href=wl}else{location.href=wl}status('Se abrió el chat de '+(e.cliente||'')+' con la garantía: tocá Enviar en WhatsApp.');$('#dOk').open&&$('#dOk').close();return}
   const file=new File([blob],nombre,{type:'application/pdf'});
@@ -933,8 +934,11 @@ async function iniciar(){const c=cfg();if(!c.url||!c.key||!window.supabase){verL
  try{sbc=window.supabase.createClient(c.url,c.key)}catch(e){verLogin('Los datos de configuración no son válidos.');return}
  const {data}=await sbc.auth.getSession();if(!data||!data.session){verLogin();return}
  $('#login').hidden=true;$('#quien').textContent=data.session.user.email||'';db=makeDb(sbc);arrancar();
- window.__subirPdf=async(blob,id)=>{const path='garantia-'+String(id||'x').slice(0,8)+'-'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2))+'.pdf';
-  const {error}=await sbc.storage.from('garantias').upload(path,blob,{contentType:'application/pdf',upsert:false});if(error)throw new Error('No se pudo subir la garantía ('+error.message+'). ¿Corriste el último supabase.sql?');return sbc.storage.from('garantias').getPublicUrl(path).data.publicUrl}}
+ window.__subirPdf=async(blob,info)=>{const sl=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'').slice(0,20);
+  const nom=sl(String(info.cliente||'').split(' ')[0].toLowerCase().replace(/^./,x=>x.toUpperCase()))||'Cliente',r=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36)+Date.now().toString(36)).replace(/-/g,'').slice(0,8);
+  const path='Garantia-KarenBariloche-'+nom+'-'+(sl(String(info.imei||'').replace(/\D/g,'').slice(-6))||'equipo')+'-'+r+'.pdf';
+  const {error}=await sbc.storage.from('garantias').upload(path,blob,{contentType:'application/pdf',upsert:false});if(error)throw new Error('No se pudo subir la garantía ('+error.message+'). ¿Corriste el último supabase.sql?');
+  return location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')+'garantia.html#'+path}}
 $('#fLogin').onsubmit=async ev=>{ev.preventDefault();const b=ev.target.querySelector('button[type=submit]');$('#lErr').textContent='';
  if(!$('#lCfg').hidden){const u=$('#lUrl').value.trim(),k=$('#lKey').value.trim();if(!/^https:\/\//.test(u)||!k){$('#lErr').textContent='Pegá la URL (empieza con https://) y la clave de Supabase.';return}ls_set('sb_url',u);ls_set('sb_key',k)}
  const c=cfg();b.disabled=true;try{sbc=window.supabase.createClient(c.url,c.key);const {error}=await sbc.auth.signInWithPassword({email:$('#lMail').value.trim().toLowerCase(),password:$('#lPass').value});
