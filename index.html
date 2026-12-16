@@ -268,6 +268,14 @@ textarea{min-height:180px;font-family:ui-monospace,monospace;font-size:14px}
 <div class="ft"><button type="button" data-close>Cancelar</button><button class="g" type="submit">Guardar seña</button></div>
 </form></dialog>
 
+<dialog id="dOk"><form method="dialog" id="fOk" style="text-align:center">
+<div style="font-size:46px;line-height:1">✅</div>
+<h3 style="margin:8px 0">Venta registrada</h3>
+<p class="mut" id="okTxt"></p>
+<div class="ft" style="justify-content:center"><button type="button" data-close>Cerrar</button><button class="g" type="button" id="okGar">Enviar garantía por WhatsApp</button></div>
+<div class="err" id="eOk"></div>
+</form></dialog>
+
 <dialog id="dPag"><form method="dialog" id="fPag">
 <h3>Registrar cobro</h3>
 <div class="grid">
@@ -490,7 +498,7 @@ const eqTxt=e=>[e.marca&&e.marca!=='IPHONE'?e.marca:'',e.modelo,e.gb,e.color].fi
 const pagoTxt=p=>{const n=p.metodo==='Tarjeta'?'Tarjeta '+(p.posnet||'')+(p.banco?' · '+p.banco+(p.red?' '+p.red:''):'')+(p.cuotas>1?' · '+p.cuotas+' cuotas':''):p.metodo==='Voucher'?'Voucher '+(p.voucher_cod||''):p.metodo;return (p.sena?'<b style="color:#4338ca">Seña · </b>':'')+`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:${(METCOL[p.metodo]||['#999'])[0]}"></span>${esc(n)}: ${p.moneda==='ARS'?esc(ars(p.importe))+` <span class="mut">(${esc(usd(p.importe_usd))})</span>`:esc(usd(p.importe))}`+(p.metodo==='Tarjeta'&&(p.doc_num||p.ticket)?`<div class="mut">${esc(p.doc_tipo||'DNI')} ${esc(p.doc_num)}${p.direccion?' · '+esc(p.direccion):''}${p.ticket?' · ticket '+esc(ars(p.ticket)):''}</div>`:'')+(p.nota?`<div class="mut">📝 ${esc(p.nota)}</div>`:'')};
 const cobradoDe=(P,id)=>P.filter(p=>p.equipo_id===id);
 
-function filaEq(e){return `<tr><td>${fd(e.fecha_ingreso)}</td><td>${e.estado==='VENDIDO'?`<span class="mut">vendido en ${diasEq(e)} d</span>`:disp(e)?dTag(diasEq(e)):''}</td><td><b>${esc(eqTxt(e))}</b>${e.observaciones?`<div class="mut">${esc(e.observaciones)}</div>`:''}${e.falla?`<div class="mut" style="color:var(--red)">Falla: ${esc(e.falla)}</div>`:''}${e.sena_fecha&&e.estado!=='VENDIDO'?`<div class="mut" style="color:#4338ca;font-weight:700">Señado por ${esc(e.sena_cliente)} · retira ${esc(fd(e.sena_retiro)||'sin fecha')}</div>`:''}${e.reclamo?`<div class="mut" style="color:var(--red)">Reclamo: ${esc(e.reclamo)}</div>`:''}${e.cambio?`<div class="mut">Entregado como cambio por garantía</div>`:''}${e.estado==='VENDIDO'?`<div class="mut">Vendido a ${esc(e.cliente||'MOSTRADOR')} · ${fd(e.fecha_venta)} · ${usd(e.precio_venta)}</div><div style="margin-top:4px">${garTxt(e)}</div>`:''}</td><td>${esc(e.bateria)}</td><td>${esc(e.imei)}</td><td>${esc(e.proveedor)}</td><td class="n">${usd(e.costo)}</td><td>${tagE(e.estado)}</td><td><div class="act">${disp(e)?`<button class="g" data-sell="${esc(e.id)}">${e.sena_fecha?'Retira / vender':'Vender'}</button>${e.sena_fecha?'':`<button data-sen="${esc(e.id)}">Señar</button>`}<button data-fst="${esc(e.id)}">Falla</button>`:''}${e.estado==='VENDIDO'?`<button data-fga="${esc(e.id)}">Garantía</button>`:''}${e.estado==='FALLADO'?`<button data-frep="${esc(e.id)}">Reparado</button>`:''}<button data-edit="${esc(e.id)}">Editar</button><button data-del="${esc(e.id)}">Borrar</button></div></td></tr>`}
+function filaEq(e){return `<tr><td>${fd(e.fecha_ingreso)}</td><td>${e.estado==='VENDIDO'?`<span class="mut">vendido en ${diasEq(e)} d</span>`:disp(e)?dTag(diasEq(e)):''}</td><td><b>${esc(eqTxt(e))}</b>${e.observaciones?`<div class="mut">${esc(e.observaciones)}</div>`:''}${e.falla?`<div class="mut" style="color:var(--red)">Falla: ${esc(e.falla)}</div>`:''}${e.sena_fecha&&e.estado!=='VENDIDO'?`<div class="mut" style="color:#4338ca;font-weight:700">Señado por ${esc(e.sena_cliente)} · retira ${esc(fd(e.sena_retiro)||'sin fecha')}</div>`:''}${e.reclamo?`<div class="mut" style="color:var(--red)">Reclamo: ${esc(e.reclamo)}</div>`:''}${e.cambio?`<div class="mut">Entregado como cambio por garantía</div>`:''}${e.estado==='VENDIDO'?`<div class="mut">Vendido a ${esc(e.cliente||'MOSTRADOR')} · ${fd(e.fecha_venta)} · ${usd(e.precio_venta)}</div><div style="margin-top:4px">${garTxt(e)}</div>`:''}</td><td>${esc(e.bateria)}</td><td>${esc(e.imei)}</td><td>${esc(e.proveedor)}</td><td class="n">${usd(e.costo)}</td><td>${tagE(e.estado)}</td><td><div class="act">${disp(e)?`<button class="g" data-sell="${esc(e.id)}">${e.sena_fecha?'Retira / vender':'Vender'}</button>${e.sena_fecha?'':`<button data-sen="${esc(e.id)}">Señar</button>`}<button data-fst="${esc(e.id)}">Falla</button>`:''}${e.estado==='VENDIDO'?`<button data-gpdf="${esc(e.id)}">Garantía PDF</button><button data-fga="${esc(e.id)}">Reclamo</button>`:''}${e.estado==='FALLADO'?`<button data-frep="${esc(e.id)}">Reparado</button>`:''}<button data-edit="${esc(e.id)}">Editar</button><button data-del="${esc(e.id)}">Borrar</button></div></td></tr>`}
 const tablaEq=l=>`<table class="stack"><thead><tr><th>Ingreso</th><th>En stock</th><th>Equipo</th><th>Batería</th><th>IMEI</th><th>Proveedor</th><th class="n">Costo</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(filaEq).join('')}</tbody></table>`;
 
 function rBuscar(q){const d=q.replace(/\D/g,'');
@@ -517,7 +525,7 @@ function rVentas(){const m=$('#mV').value;const P=pgs();
  $('#cV').innerHTML=`<span><b>${l.length}</b> equipos</span><span>Facturado <b>${usd(fac)}</b></span><span>Costo <b>${usd(cos)}</b></span><span>Ganancia bruta <b>${usd(fac-cos)}</b></span>`;
  if(!l.length){$('#tV').innerHTML='<div class="empty">No hay ventas en este período. Se registran desde Stock con el botón “Vender”.</div>';return}
  $('#tV').innerHTML=`<table class="stack"><thead><tr><th>Fecha</th><th>Equipo</th><th>Cliente</th><th class="n">Precio</th><th class="n">Ganancia</th><th>Cómo pagó</th><th></th></tr></thead><tbody>${l.slice(0,S.lim).map(e=>{const ps=cobradoDe(P,e.id),vd=ps.filter(p=>p.metodo==='Voucher').reduce((a,p)=>a+(p.importe_usd||0),0),g=(e.precio_venta||0)-(e.costo||0)-vd;
- return `<tr><td>${fd(e.fecha_venta)}</td><td><b>${esc(eqTxt(e))}</b><div class="mut">${esc(e.imei)}</div><div style="margin-top:4px">${garTxt(e)}</div>${e.reclamo?`<div class="mut" style="color:var(--red)">Reclamo: ${esc(e.reclamo)}</div>`:''}</td><td>${esc(e.cliente||'MOSTRADOR')}</td><td class="n">${usd(e.precio_venta)}</td><td class="n ${g<0?'neg':''}">${usd(g)}</td><td>${ps.length?ps.map(p=>`<div>${pagoTxt(p)}</div>`).join(''):'<span class="mut">Sin pagos</span>'}</td><td><div class="act"><button data-edit="${esc(e.id)}">Editar</button><button data-gv="${esc(e.id)}">Dar voucher</button><button data-fga="${esc(e.id)}">Garantía</button><button data-undo="${esc(e.id)}">Anular</button></div></td></tr>`}).join('')}</tbody></table>${l.length>S.lim?`<button class="more" data-more>Mostrar más</button>`:''}`}
+ return `<tr><td>${fd(e.fecha_venta)}</td><td><b>${esc(eqTxt(e))}</b><div class="mut">${esc(e.imei)}</div><div style="margin-top:4px">${garTxt(e)}</div>${e.reclamo?`<div class="mut" style="color:var(--red)">Reclamo: ${esc(e.reclamo)}</div>`:''}</td><td>${esc(e.cliente||'MOSTRADOR')}</td><td class="n">${usd(e.precio_venta)}</td><td class="n ${g<0?'neg':''}">${usd(g)}</td><td>${ps.length?ps.map(p=>`<div>${pagoTxt(p)}</div>`).join(''):'<span class="mut">Sin pagos</span>'}</td><td><div class="act"><button data-edit="${esc(e.id)}">Editar</button><button class="g" data-gpdf="${esc(e.id)}">Garantía PDF</button><button data-gv="${esc(e.id)}">Dar voucher</button><button data-fga="${esc(e.id)}">Reclamo</button><button data-undo="${esc(e.id)}">Anular</button></div></td></tr>`}).join('')}</tbody></table>${l.length>S.lim?`<button class="more" data-more>Mostrar más</button>`:''}`}
 
 function rCobros(){const m=$('#mC').value;
  const l=pgs().filter(p=>!m||(p.fecha||'').startsWith(m)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
@@ -668,7 +676,7 @@ $('#fVen').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,arr=lineas(
   await retry(()=>db.doc('equipos/'+venId).update({estado:'VENDIDO',cliente_id:c.id,cliente:c.nombre,fecha_venta:fecha,precio_venta:precio,garantia_dias:+f.gar.value,garantia_vence:venceGar(fecha,f.gar.value)}));
   await guardarPagos(arr,{fecha,cliente_id:c.id,cliente:c.nombre,equipo_id:venId,imei:e.imei||'',concepto:'Venta '+eqTxt(e)});
   if(vm)await crearVoucher({codigo:last6(e.imei),imei:e.imei,equipo_id:venId,cliente:c.nombre,monto:vm,dias:f.vdias.value,emitido:fecha});
-  $('#dVen').close()}catch(er){$('#eVen').textContent=msgErr(er)}btn.disabled=false};
+  $('#dVen').close();okId=venId;$('#okTxt').textContent=eqTxt(e)+' · '+(c.nombre||'MOSTRADOR')+' · garantía '+(garLbl(f.gar.value)||'sin garantía');$('#eOk').textContent='';$('#okGar').hidden=!+f.gar.value;$('#dOk').showModal()}catch(er){$('#eVen').textContent=msgErr(er)}btn.disabled=false};
 
 const salPag=()=>{const c=cliPorNombre($('#fPag').cliente.value);const k=c?cuentas().find(x=>x.id===c.id):null;$('#pSal').innerHTML=k?`Saldo de ${esc(k.nombre)}: <b class="${k.saldo>0.5?'neg':''}">${esc(usd(k.saldo))}</b>`:'<span class="mut">Elegí un cliente para ver su saldo.</span>'};
 function abrirPag(n){if(!need())return;const f=$('#fPag');f.reset();$('#ePag').textContent='';f.fecha.value=hoy();f.cliente.value=n||'';$('#pLn').innerHTML='';linea($('#pLn')).querySelector('.x').hidden=true;salPag();$('#dPag').showModal()}
@@ -762,6 +770,40 @@ $('#fSen').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,arr=lineas(
   await guardarPagos(arr,{fecha:f.fecha.value,cliente_id:c.id,cliente:c.nombre,equipo_id:senId,imei:e.imei||'',concepto:'Seña '+eqTxt(e),sena:true});
   $('#dSen').close()}catch(er){$('#eSen').textContent=msgErr(er)}btn.disabled=false};
 
+/* ---------- garantía en PDF ---------- */
+const LOCAL={nombre:'KAREN BARILOCHE',dir:'Francisco Pascacio 370 · San Carlos de Bariloche',cel:'2944808071'};
+const COND=[['Qué cubre','Fallas internas de funcionamiento que no hayan sido provocadas por el uso: placa, batería que no carga o se apaga sola, Face ID o Touch ID, cámaras, micrófono, parlantes, señal y botones que dejen de funcionar sin una causa externa.'],
+['Qué no cubre','Golpes, caídas o presión sobre el equipo; contacto con líquidos o humedad; pantalla, vidrios o cámaras rotos o rayados; equipos abiertos, reparados o modificados por terceros; daños por cargadores o accesorios no originales; y el desgaste normal por el uso.'],
+['Cómo usarla','Acercate al local con el equipo y este certificado (o tu número de IMEI). Lo revisamos y, si la falla está cubierta, lo reparamos o lo cambiamos por otro equivalente, sin costo para vos.']];
+let jsPdfP=null;
+const cargarPdf=()=>jsPdfP||(jsPdfP=new Promise((ok,no)=>{if(window.jspdf)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@3.0.4/dist/jspdf.umd.min.js';s.onload=()=>ok();s.onerror=()=>{jsPdfP=null;no(new Error('No se pudo cargar el generador de PDF. Revisá la conexión.'))};document.head.append(s)}));
+async function garantiaPdf(id){await cargarPdf();const e=S.eq.get(id),cd=S.cl.get(e.cliente_id)||{},{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=16;
+ const nav=[11,37,64],cel=[117,170,219];const cod='KB-'+(e.fecha_venta||'').replace(/-/g,'')+'-'+(last6(e.imei)||id.slice(0,6)).toUpperCase();
+ d.setFillColor(...cel);d.rect(0,0,W,40,'F');d.setFillColor(...nav);d.roundedRect(M,9,22,22,4,4,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(15);d.text('KB',M+11,23.5,{align:'center'});
+ d.setTextColor(...nav);d.setFontSize(20);d.text(LOCAL.nombre,M+28,19);d.setFont('helvetica','normal');d.setFontSize(11);d.text('Certificado de garantía',M+28,27);
+ d.setFontSize(9.5);d.text('N° '+cod,W-M,18,{align:'right'});d.text('Fecha de compra: '+fd(e.fecha_venta),W-M,24,{align:'right'});
+ let y=52;const caja=(tit,rows)=>{d.setFont('helvetica','bold');d.setFontSize(11);d.setTextColor(...nav);d.text(tit.toUpperCase(),M,y);d.setDrawColor(...cel);d.setLineWidth(.6);d.line(M,y+2,W-M,y+2);y+=8;d.setFontSize(10.5);
+  rows.filter(r=>r[1]).forEach(([k,v,big])=>{d.setFont('helvetica','normal');d.setTextColor(90);d.text(k,M,y);d.setFont('helvetica','bold');d.setTextColor(big?20:30);if(big)d.setTextColor(31,95,153);d.text(String(v),M+42,y);y+=6.5});y+=5};
+ caja('Cliente',[['Nombre',e.cliente||'Consumidor final'],[cd.doc_tipo||'DNI',cd.doc_num||''],['WhatsApp',cd.whatsapp||'']]);
+ caja('Equipo',[['Equipo',[e.marca==='IPHONE'?'iPhone':e.marca,e.modelo].filter(Boolean).join(' ')],['Capacidad',e.gb?(/TB/.test(e.gb)?e.gb:e.gb+' GB'):''],['Color',e.color||''],['Batería',e.bateria||''],['IMEI',e.imei||'']]);
+ caja('Garantía',[['Plazo',garLbl(e.garantia_dias)||'Sin garantía'],['Desde',fd(e.fecha_venta)],['Válida hasta',e.garantia_vence?fd(e.garantia_vence):'',true]]);
+ d.setFillColor(242,247,252);const txt=COND.map(([t,b])=>[t,d.splitTextToSize(b,W-2*M-10)]);const hh=txt.reduce((a,[,l])=>a+7+l.length*5,6);d.roundedRect(M,y-4,W-2*M,hh,3,3,'F');y+=3;
+ txt.forEach(([t,l])=>{d.setFont('helvetica','bold');d.setFontSize(10.5);d.setTextColor(...nav);d.text(t,M+5,y);y+=5.5;d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(50);d.text(l,M+5,y);y+=l.length*5+1.5});
+ y+=10;d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(...nav);d.text('¡Gracias por confiar en nosotros!',W/2,y,{align:'center'});
+ d.setDrawColor(160);d.setLineWidth(.3);d.line(W-M-60,262,W-M,262);d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(110);d.text('Firma y sello',W-M-30,267,{align:'center'});
+ d.setFillColor(...cel);d.rect(0,280,W,17,'F');d.setTextColor(...nav);d.setFontSize(9.5);d.setFont('helvetica','bold');d.text(LOCAL.nombre+' · '+LOCAL.dir+' · WhatsApp '+LOCAL.cel,W/2,289.5,{align:'center'});
+ return{blob:d.output('blob'),nombre:'Garantia '+[e.modelo,last6(e.imei)].filter(Boolean).join(' ').replace(/[^\w ]/g,'')+'.pdf',e,cd}}
+let okId=null;
+async function enviarGar(id,btn){const o=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Armando PDF…'}
+ try{const {blob,nombre,e,cd}=await garantiaPdf(id);const pn=(e.cliente||'').split(' ')[0].toLowerCase().replace(/^./,x=>x.toUpperCase());
+  const msg=`¡Hola${pn&&pn!=='Mostrador'?' '+pn:''}! Gracias por tu compra en Karen Bariloche 🙌 Te enviamos la garantía de tu ${eqTxt(e)}${e.imei?' (IMEI '+e.imei+')':''}. Es válida hasta el ${fd(e.garantia_vence)}. Guardá este PDF por cualquier consulta.`;
+  const file=new File([blob],nombre,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:msg});return}catch(er){if(er&&er.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  const wl=waLink(cd.whatsapp,msg);if(wl){const w=document.createElement('a');w.href=wl;w.target='_blank';w.rel='noopener';document.body.append(w);w.click();w.remove();status('PDF descargado: adjuntalo en el chat de WhatsApp que se abrió.')}else status('PDF descargado. El cliente no tiene WhatsApp cargado: mandáselo a mano.')}
+ catch(er){status(er.message||'No se pudo armar el PDF.')}finally{if(btn){btn.disabled=false;btn.textContent=o}}}
+$('#okGar').onclick=()=>{enviarGar(okId,$('#okGar'))};
+
 /* ---------- carga múltiple ---------- */
 const BF=[['','Ignorar'],['fecha','Fecha'],['marca','Marca'],['modelo','Modelo'],['gb','GB'],['color','Color'],['bateria','Batería'],['imei','IMEI'],['costo','Costo US$'],['proveedor','Proveedor'],['obs','Observaciones']];
 const HDR=[['fecha',/fecha|ingreso|^dia/],['marca',/marca|tipo/],['modelo',/modelo|equipo|producto|iphone/],['gb',/^gb$|capac|memoria|almac|storage/],['color',/color/],['bateria',/bat|%|salud|condic|ciclo/],['imei',/imei|serie|serial/],['costo',/compra|costo|precio|\$|usd|valor/],['proveedor',/prov/],['obs',/obs|detalle|nota|coment/]];
@@ -820,7 +862,7 @@ function confirmar(b,txt,fn){if(armed.get('x')===b){armed.delete('x');fn();retur
 const safe=fn=>Promise.resolve().then(fn).catch(e=>status(msgErr(e)));
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.closest('dialog'))return;const ds=b.dataset;
  if(ds.sell)abrirVen(ds.sell);else if(ds.edit)abrirEq(ds.edit);else if(ds.cob!==undefined)abrirPag(ds.cob);
- else if(ds.gv)abrirVou(S.eq.get(ds.gv));else if(ds.ecli)abrirCli(ds.ecli);else if(ds.egas)abrirGas(ds.egas);else if(ds.sen)abrirSen(ds.sen);else if(ds.fst)abrirFal(ds.fst,'STOCK');else if(ds.fga)abrirFal(ds.fga,'GARANTIA');else if(ds.frep)abrirRep(ds.frep);
+ else if(ds.gv)abrirVou(S.eq.get(ds.gv));else if(ds.ecli)abrirCli(ds.ecli);else if(ds.egas)abrirGas(ds.egas);else if(ds.gpdf)enviarGar(ds.gpdf,b);else if(ds.sen)abrirSen(ds.sen);else if(ds.fst)abrirFal(ds.fst,'STOCK');else if(ds.fga)abrirFal(ds.fga,'GARANTIA');else if(ds.frep)abrirRep(ds.frep);
  else if(ds.ofr){const e=S.eq.get(ds.ofr);$('#wMsg').value=`¡Hola! Tenemos disponible ${[e.marca==='IPHONE'?'iPhone':e.marca,e.modelo,e.gb?e.gb+'GB':'',e.color].filter(Boolean).join(' ')}${e.bateria?' (batería '+e.bateria+')':''}. ¿Te interesa? Te paso el precio.`;try{localStorage.setItem('wMsg',$('#wMsg').value)}catch(er){}location.hash='clientes';setTimeout(()=>$('#wMsg').scrollIntoView({behavior:'smooth'}),80)}
  else if(ds.more!==undefined){S.lim+=300;render()}
  else if(ds.cli){cliSel=ds.cli;$('#qG').value='';if(location.hash!=='#clientes')location.hash='clientes';else render();setTimeout(()=>$('#dK').scrollIntoView({behavior:'smooth'}),80)}
