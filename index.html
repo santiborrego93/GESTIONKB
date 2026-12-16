@@ -270,8 +270,9 @@ textarea{min-height:180px;font-family:ui-monospace,monospace;font-size:14px}
 
 <dialog id="dOk"><form method="dialog" id="fOk" style="text-align:center">
 <div style="font-size:46px;line-height:1">✅</div>
-<h3 style="margin:8px 0">Venta registrada</h3>
+<h3 style="margin:8px 0" id="okH">Venta registrada</h3>
 <p class="mut" id="okTxt"></p>
+<label class="f" style="text-align:left;max-width:320px;margin:10px auto 0">WhatsApp del cliente<input id="okWsp" inputmode="tel" placeholder="2944 123456"></label>
 <div class="ft" style="justify-content:center"><button type="button" data-close>Cerrar</button><button class="g" type="button" id="okGar">Enviar garantía por WhatsApp</button></div>
 <div class="err" id="eOk"></div>
 </form></dialog>
@@ -676,7 +677,7 @@ $('#fVen').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,arr=lineas(
   await retry(()=>db.doc('equipos/'+venId).update({estado:'VENDIDO',cliente_id:c.id,cliente:c.nombre,fecha_venta:fecha,precio_venta:precio,garantia_dias:+f.gar.value,garantia_vence:venceGar(fecha,f.gar.value)}));
   await guardarPagos(arr,{fecha,cliente_id:c.id,cliente:c.nombre,equipo_id:venId,imei:e.imei||'',concepto:'Venta '+eqTxt(e)});
   if(vm)await crearVoucher({codigo:last6(e.imei),imei:e.imei,equipo_id:venId,cliente:c.nombre,monto:vm,dias:f.vdias.value,emitido:fecha});
-  $('#dVen').close();okId=venId;$('#okTxt').textContent=eqTxt(e)+' · '+(c.nombre||'MOSTRADOR')+' · garantía '+(garLbl(f.gar.value)||'sin garantía');$('#eOk').textContent='';$('#okGar').hidden=!+f.gar.value;$('#dOk').showModal()}catch(er){$('#eVen').textContent=msgErr(er)}btn.disabled=false};
+  $('#dVen').close();okId=venId;$('#okTxt').textContent=eqTxt(e)+' · '+(c.nombre||'MOSTRADOR')+' · garantía '+(garLbl(f.gar.value)||'sin garantía');$('#eOk').textContent='';$('#okGar').hidden=!+f.gar.value;$('#okH').textContent='Venta registrada';$('#okH').previousElementSibling.hidden=false;$('#okWsp').value=wsp||(S.cl.get(c.id)||{}).whatsapp||'';$('#dOk').showModal()}catch(er){$('#eVen').textContent=msgErr(er)}btn.disabled=false};
 
 const salPag=()=>{const c=cliPorNombre($('#fPag').cliente.value);const k=c?cuentas().find(x=>x.id===c.id):null;$('#pSal').innerHTML=k?`Saldo de ${esc(k.nombre)}: <b class="${k.saldo>0.5?'neg':''}">${esc(usd(k.saldo))}</b>`:'<span class="mut">Elegí un cliente para ver su saldo.</span>'};
 function abrirPag(n){if(!need())return;const f=$('#fPag');f.reset();$('#ePag').textContent='';f.fecha.value=hoy();f.cliente.value=n||'';$('#pLn').innerHTML='';linea($('#pLn')).querySelector('.x').hidden=true;salPag();$('#dPag').showModal()}
@@ -794,12 +795,12 @@ async function garantiaPdf(id){await cargarPdf();const e=S.eq.get(id),cd=S.cl.ge
  d.setFillColor(...cel);d.rect(0,280,W,17,'F');d.setTextColor(...nav);d.setFontSize(9.5);d.setFont('helvetica','bold');d.text(LOCAL.nombre+' · '+LOCAL.dir+' · WhatsApp '+LOCAL.cel,W/2,289.5,{align:'center'});d.setFont('helvetica','normal');d.setFontSize(8);
  return{blob:d.output('blob'),nombre:'Garantia '+[e.modelo,last6(e.imei)].filter(Boolean).join(' ').replace(/[^\w ]/g,'')+'.pdf',e,cd}}
 let okId=null;
-async function enviarGar(id,btn){const o=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Armando PDF…'}
- const e0=S.eq.get(id)||{},cd0=S.cl.get(e0.cliente_id)||{},puedeLink=typeof window.__subirPdf==='function'&&waNum(cd0.whatsapp);
+async function enviarGar(id,btn,num){const o=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Armando PDF…'}
+ const e0=S.eq.get(id)||{},cd0=S.cl.get(e0.cliente_id)||{},nro=num||cd0.whatsapp,puedeLink=typeof window.__subirPdf==='function'&&waNum(nro);
  let win=null;if(puedeLink){try{win=window.open('','_blank');if(win)win.document.write('<p style="font:16px sans-serif;padding:20px">Preparando la garantía…</p>')}catch(er){win=null}}
  try{const {blob,nombre,e,cd}=await garantiaPdf(id);const pn=(e.cliente||'').split(' ')[0].toLowerCase().replace(/^./,x=>x.toUpperCase());
   const msg=`¡Hola${pn&&pn!=='Mostrador'?' '+pn:''}! Gracias por tu compra en Karen Bariloche 🙌 Te enviamos la garantía de tu ${eqTxt(e)}${e.imei?' (IMEI '+e.imei+')':''}. Es válida hasta el ${fd(e.garantia_vence)}. Guardá este PDF por cualquier consulta.`;
-  if(puedeLink){if(btn)btn.textContent='Subiendo…';const url=await window.__subirPdf(blob,id);const wl=waLink(cd.whatsapp,msg.replace('Guardá este PDF','Podés descargarla acá: '+url+' . Guardala'));
+  if(puedeLink){if(btn)btn.textContent='Subiendo…';const url=await window.__subirPdf(blob,id);const wl=waLink(nro,msg.replace('Guardá este PDF','Podés descargarla acá: '+url+' . Guardala'));
    if(id&&S.eq.has(id))retry(()=>db.doc('equipos/'+id).update({garantia_pdf:url,garantia_enviada:hoy()})).catch(()=>{});
    if(win){win.location.href=wl}else{location.href=wl}status('Se abrió el chat de '+(e.cliente||'')+' con la garantía: tocá Enviar en WhatsApp.');$('#dOk').open&&$('#dOk').close();return}
   const file=new File([blob],nombre,{type:'application/pdf'});
@@ -807,7 +808,12 @@ async function enviarGar(id,btn){const o=btn?btn.textContent:'';if(btn){btn.disa
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
   const wl=waLink(cd.whatsapp,msg);if(wl){const w=document.createElement('a');w.href=wl;w.target='_blank';w.rel='noopener';document.body.append(w);w.click();w.remove();status('PDF descargado: adjuntalo en el chat de WhatsApp que se abrió.')}else status('PDF descargado. El cliente no tiene WhatsApp cargado: mandáselo a mano.')}
  catch(er){try{win&&win.close()}catch(x){}status(er.message||'No se pudo armar el PDF.');if($('#dOk').open)$('#eOk').textContent=er.message||'No se pudo armar el PDF.'}finally{if(btn){btn.disabled=false;btn.textContent=o}}}
-$('#okGar').onclick=()=>{enviarGar(okId,$('#okGar'))};
+function abrirEnvio(id){if(!need())return;okId=id;const e=S.eq.get(id),cd=S.cl.get(e.cliente_id)||{};$('#okH').textContent='Enviar garantía';$('#okH').previousElementSibling.hidden=true;
+ $('#okTxt').textContent=eqTxt(e)+' · '+(e.cliente||'MOSTRADOR')+' · garantía '+(garLbl(e.garantia_dias)||'sin garantía')+(e.garantia_vence?' hasta '+fd(e.garantia_vence):'');$('#okWsp').value=cd.whatsapp||'';$('#eOk').textContent='';$('#okGar').hidden=false;$('#dOk').showModal()}
+$('#okGar').onclick=()=>{const n=$('#okWsp').value.trim();if(n&&!waNum(n)){$('#eOk').textContent='Revisá el número de WhatsApp.';return}
+ const e=S.eq.get(okId)||{};if(n&&e.cliente_id&&(S.cl.get(e.cliente_id)||{}).whatsapp!==n)retry(()=>db.doc('clientes/'+e.cliente_id).update({whatsapp:n})).catch(()=>{});
+ if(!n&&typeof window.__subirPdf==='function'){$('#eOk').textContent='Escribí el WhatsApp del cliente para mandarle la garantía.';$('#okWsp').focus();return}
+ enviarGar(okId,$('#okGar'),n)};
 
 /* ---------- carga múltiple ---------- */
 const BF=[['','Ignorar'],['fecha','Fecha'],['marca','Marca'],['modelo','Modelo'],['gb','GB'],['color','Color'],['bateria','Batería'],['imei','IMEI'],['costo','Costo US$'],['proveedor','Proveedor'],['obs','Observaciones']];
@@ -867,7 +873,7 @@ function confirmar(b,txt,fn){if(armed.get('x')===b){armed.delete('x');fn();retur
 const safe=fn=>Promise.resolve().then(fn).catch(e=>status(msgErr(e)));
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.closest('dialog'))return;const ds=b.dataset;
  if(ds.sell)abrirVen(ds.sell);else if(ds.edit)abrirEq(ds.edit);else if(ds.cob!==undefined)abrirPag(ds.cob);
- else if(ds.gv)abrirVou(S.eq.get(ds.gv));else if(ds.ecli)abrirCli(ds.ecli);else if(ds.egas)abrirGas(ds.egas);else if(ds.gpdf)enviarGar(ds.gpdf,b);else if(ds.sen)abrirSen(ds.sen);else if(ds.fst)abrirFal(ds.fst,'STOCK');else if(ds.fga)abrirFal(ds.fga,'GARANTIA');else if(ds.frep)abrirRep(ds.frep);
+ else if(ds.gv)abrirVou(S.eq.get(ds.gv));else if(ds.ecli)abrirCli(ds.ecli);else if(ds.egas)abrirGas(ds.egas);else if(ds.gpdf)abrirEnvio(ds.gpdf);else if(ds.sen)abrirSen(ds.sen);else if(ds.fst)abrirFal(ds.fst,'STOCK');else if(ds.fga)abrirFal(ds.fga,'GARANTIA');else if(ds.frep)abrirRep(ds.frep);
  else if(ds.ofr){const e=S.eq.get(ds.ofr);$('#wMsg').value=`¡Hola! Tenemos disponible ${[e.marca==='IPHONE'?'iPhone':e.marca,e.modelo,e.gb?e.gb+'GB':'',e.color].filter(Boolean).join(' ')}${e.bateria?' (batería '+e.bateria+')':''}. ¿Te interesa? Te paso el precio.`;try{localStorage.setItem('wMsg',$('#wMsg').value)}catch(er){}location.hash='clientes';setTimeout(()=>$('#wMsg').scrollIntoView({behavior:'smooth'}),80)}
  else if(ds.more!==undefined){S.lim+=300;render()}
  else if(ds.cli){cliSel=ds.cli;$('#qG').value='';if(location.hash!=='#clientes')location.hash='clientes';else render();setTimeout(()=>$('#dK').scrollIntoView({behavior:'smooth'}),80)}
